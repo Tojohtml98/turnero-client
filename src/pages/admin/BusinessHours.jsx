@@ -6,10 +6,10 @@ import * as businessHoursApi from '../../api/businessHours'
 const DAYS = [
   ['mon', 'Lunes'],
   ['tue', 'Martes'],
-  ['wed', 'Miercoles'],
+  ['wed', 'Miércoles'],
   ['thu', 'Jueves'],
   ['fri', 'Viernes'],
-  ['sat', 'Sabado'],
+  ['sat', 'Sábado'],
   ['sun', 'Domingo'],
 ]
 

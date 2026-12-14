@@ -1,6 +1,8 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { LogOut, CalendarCheck, Scissors, Clock } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import DemoBanner from './DemoBanner'
+import { BUSINESS } from '../config'
 
 function BrandMark() {
   return (
@@ -8,7 +10,7 @@ function BrandMark() {
       <div className="relative flex items-center justify-center w-7 h-7 rounded-md bg-accent">
         <div className="w-3 h-3 rounded-[3px] bg-bg ring-2 ring-bg group-hover:rotate-45 transition-transform duration-300" />
       </div>
-      <span className="font-semibold tracking-tight text-fg text-[15px]">turnero</span>
+      <span className="font-semibold tracking-tight text-fg text-[15px]">{BUSINESS.name}</span>
     </Link>
   )
 }
@@ -47,6 +49,7 @@ export default function AdminLayout({ children }) {
 
   return (
     <div className="min-h-screen bg-bg">
+      <DemoBanner />
       <header className="sticky top-0 z-30 bg-bg/80 backdrop-blur-md border-b border-border">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between gap-6">
           <div className="flex items-center gap-6">
@@ -58,14 +61,14 @@ export default function AdminLayout({ children }) {
             </nav>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-fg-muted font-mono px-2.5 py-1 rounded-md bg-bg-surface border border-border">
+            <span className="hidden sm:inline text-xs text-fg-muted font-mono px-2.5 py-1 rounded-md bg-bg-surface border border-border">
               {user?.email}
             </span>
             <button
               onClick={handleLogout}
               className="flex items-center justify-center w-8 h-8 rounded-md text-fg-muted hover:text-fg hover:bg-bg-surface transition-colors"
-              aria-label="Sign out"
-              title="Cerrar sesion"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
             >
               <LogOut className="w-4 h-4" />
             </button>

@@ -7,9 +7,11 @@
 [![React Router](https://img.shields.io/badge/React%20Router-6-CA4245?logo=reactrouter&logoColor=white)](https://reactrouter.com)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
-### 🚀 Live
+### 🚀 Live demo
 
-> ⚠️ Not currently deployed — the backend it depends on is offline. Run it locally with the steps below.
+**https://turnos-demo-tandil.vercel.app** — a fictional barbershop in Tandil ("Corte Norte"). Book an appointment as a customer, then open *Panel del negocio* (credentials are pre-filled) and see it in the owner's agenda.
+
+The demo runs in **demo mode** (`VITE_DEMO=1`): an axios adapter answers the same routes as [turnero-api](https://github.com/Tojohtml98/turnero-api) inside the browser, so it loads instantly and never waits for a sleeping free-tier backend. Point `VITE_API_URL` at the real API and leave `VITE_DEMO` unset to use the full stack.
 
 ## Screenshots
 
@@ -20,6 +22,9 @@
 | _screenshot pending_ | _screenshot pending_ |
 
 ### Highlights
+
+- 🧪 **Demo mode without forking the UI** — `src/demo/adapter.js` is a custom axios adapter. Components keep calling `src/api/*`; only the transport changes. The slot rules mirror `turnero-api/src/lib/slots.ts` and are covered by Vitest (`npm test`).
+- 📅 **Locale-proof day picker** — the next 14 days as tappable chips with Spanish weekdays, closed days disabled. No `mm/dd/yyyy` surprises on English-language phones.
 
 - 🗓️ **Live availability** — slots are fetched per service and per date from the API, never hardcoded. Change the date or the service and the grid refetches.
 - 🔐 **Silent session refresh** — a single axios interceptor catches every `401`, refreshes the token once, and replays the queued requests. Concurrent calls that failed mid-refresh are retried, not dropped.

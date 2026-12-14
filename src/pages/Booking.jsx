@@ -1,15 +1,66 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Clock, CalendarDays, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react'
+import { Clock, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react'
 import * as servicesApi from '../api/services'
 import * as appointmentsApi from '../api/appointments'
+import * as businessHoursApi from '../api/businessHours'
+import DemoBanner from '../components/DemoBanner'
+import { BUSINESS, DEMO } from '../config'
 
 const money = (value) =>
   new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value)
 
-const todayISO = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const toISO = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
+
+// Próximos 14 días, con el día de la semana en español: sin depender del
+// formato de fecha del navegador (mm/dd en los que están en inglés).
+const nextDays = (count = 14) => {
+  const now = new Date()
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)
+    return {
+      iso: toISO(d),
+      key: DAY_KEYS[d.getDay()],
+      weekday: i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : d.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', ''),
+      day: d.getDate(),
+      month: d.toLocaleDateString('es-AR', { month: 'short' }).replace('.', ''),
+    }
+  })
+}
+
+function DayPicker({ days, value, onChange, closedKeys }) {
+  return (
+    <div className="flex gap-2 overflow-x-auto pb-2 -mx-6 px-6 snap-x" role="listbox" aria-label="Elegí el día">
+      {days.map((d) => {
+        const closed = closedKeys.has(d.key)
+        const selected = d.iso === value
+        return (
+          <button
+            key={d.iso}
+            type="button"
+            role="option"
+            aria-selected={selected}
+            disabled={closed}
+            onClick={() => onChange(d.iso)}
+            className={`snap-start shrink-0 w-[62px] py-2.5 rounded-xl border text-center transition-colors ${
+              selected
+                ? 'border-accent bg-accent text-accent-fg'
+                : closed
+                  ? 'border-border/50 text-fg-dim/50 cursor-not-allowed'
+                  : 'border-border bg-bg-subtle text-fg hover:border-border-strong'
+            }`}
+          >
+            <span className="block text-[11px] uppercase tracking-wide opacity-80">{d.weekday}</span>
+            <span className="block text-lg font-semibold leading-tight">{d.day}</span>
+            <span className="block text-[11px] opacity-70">{closed ? 'cerrado' : d.month}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 function BrandHeader() {
@@ -19,7 +70,10 @@ function BrandHeader() {
         <div className="flex items-center justify-center w-7 h-7 rounded-md bg-accent">
           <div className="w-3 h-3 rounded-[3px] bg-bg" />
         </div>
-        <span className="font-semibold tracking-tight text-fg text-[15px]">turnero</span>
+        <div>
+          <span className="block font-semibold tracking-tight text-fg text-[15px] leading-tight">{BUSINESS.name}</span>
+          {BUSINESS.tagline && <span className="block text-xs text-fg-dim">{BUSINESS.tagline}</span>}
+        </div>
       </div>
       <Link to="/admin/login" className="text-xs text-fg-dim hover:text-fg-muted transition-colors">
         Panel del negocio
@@ -60,7 +114,9 @@ export default function Booking() {
   const [services, setServices] = useState([])
   const [loadingServices, setLoadingServices] = useState(true)
   const [selectedService, setSelectedService] = useState(null)
-  const [date, setDate] = useState(todayISO())
+  const days = useMemo(() => nextDays(), [])
+  const [closedKeys, setClosedKeys] = useState(new Set())
+  const [date, setDate] = useState(days[0].iso)
   const [slots, setSlots] = useState([])
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [selectedSlot, setSelectedSlot] = useState(null)
@@ -74,7 +130,18 @@ export default function Booking() {
       .then(({ data }) => setServices(data))
       .catch(() => setError('No se pudieron cargar los servicios.'))
       .finally(() => setLoadingServices(false))
-  }, [])
+    businessHoursApi.getBusinessHours()
+      .then(({ data }) => {
+        const closed = new Set(Object.entries(data.hours).filter(([, h]) => h.closed).map(([k]) => k))
+        setClosedKeys(closed)
+        // si hoy está cerrado, arrancar en el primer día abierto
+        setDate((current) => {
+          const day = days.find((d) => d.iso === current)
+          return day && closed.has(day.key) ? (days.find((d) => !closed.has(d.key))?.iso ?? current) : current
+        })
+      })
+      .catch(() => {})
+  }, [days])
 
   const fetchSlots = useCallback(async () => {
     if (!selectedService) return
@@ -127,11 +194,12 @@ export default function Booking() {
 
   if (confirmed) {
     return (
-      <div className="min-h-screen bg-bg flex flex-col px-6">
-        <div className="max-w-lg w-full mx-auto">
+      <div className="min-h-screen bg-bg flex flex-col">
+        <DemoBanner />
+        <div className="max-w-lg w-full mx-auto px-6">
           <BrandHeader />
         </div>
-        <main className="flex-1 flex items-center justify-center">
+        <main className="flex-1 flex items-center justify-center px-6">
           <div className="w-full max-w-md text-center animate-fade-in">
             <div className="flex items-center justify-center w-14 h-14 rounded-full bg-success/10 border border-success/30 mx-auto mb-6">
               <CheckCircle2 className="w-7 h-7 text-success" />
@@ -140,11 +208,17 @@ export default function Booking() {
             <p className="text-sm text-fg-muted mt-3">
               {confirmed.serviceName} &middot;{' '}
               {new Date(confirmed.startAt).toLocaleString('es-AR', {
-                weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
+                weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
               })}
             </p>
             {confirmed.customerEmail && (
-              <p className="text-xs text-fg-dim mt-2">Te mandamos la confirmacion a {confirmed.customerEmail}.</p>
+              <p className="text-xs text-fg-dim mt-2">Te mandamos la confirmación a {confirmed.customerEmail}.</p>
+            )}
+            {DEMO && (
+              <p className="text-xs text-fg-muted mt-4 max-w-xs mx-auto">
+                Del otro lado, el turno ya le aparece al negocio en su panel.{' '}
+                <Link to="/admin/login" className="underline underline-offset-2 text-fg">Miralo vos</Link>.
+              </p>
             )}
             <button onClick={resetForm} className="btn-secondary mt-8">
               Reservar otro turno
@@ -156,15 +230,16 @@ export default function Booking() {
   }
 
   return (
-    <div className="min-h-screen bg-bg px-6">
-      <div className="max-w-lg mx-auto pb-16">
+    <div className="min-h-screen bg-bg">
+      <DemoBanner />
+      <div className="max-w-lg mx-auto pb-16 px-6">
         <BrandHeader />
 
         <section className="mb-8 animate-slide-up">
           <h1 className="font-serif italic font-normal text-[32px] leading-none tracking-tight text-fg">
             Reservá tu turno.
           </h1>
-          <p className="text-sm text-fg-muted mt-3">Elegi el servicio, el dia y el horario que te quede comodo.</p>
+          <p className="text-sm text-fg-muted mt-3">Elegí el servicio, el día y el horario que te quede cómodo.</p>
         </section>
 
         <section className="mb-8">
@@ -176,7 +251,7 @@ export default function Booking() {
               ))}
             </div>
           ) : services.length === 0 ? (
-            <p className="text-sm text-fg-dim italic">Todavia no hay servicios cargados.</p>
+            <p className="text-sm text-fg-dim italic">Todavía no hay servicios cargados.</p>
           ) : (
             <div className="space-y-2">
               {services.map((service) => (
@@ -193,16 +268,9 @@ export default function Booking() {
 
         {selectedService && (
           <section className="mb-8 animate-slide-up">
-            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider mb-3">2. Dia y horario</p>
-            <div className="flex items-center gap-2 mb-4">
-              <CalendarDays className="w-4 h-4 text-fg-dim shrink-0" />
-              <input
-                type="date"
-                min={todayISO()}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="field"
-              />
+            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider mb-3">2. Día y horario</p>
+            <div className="mb-4">
+              <DayPicker days={days} value={date} onChange={setDate} closedKeys={closedKeys} />
             </div>
 
             {loadingSlots ? (
@@ -212,7 +280,7 @@ export default function Booking() {
                 ))}
               </div>
             ) : slots.length === 0 ? (
-              <p className="text-sm text-fg-dim italic">No hay horarios libres ese dia. Probá con otra fecha.</p>
+              <p className="text-sm text-fg-dim italic">No quedan horarios libres ese día. Probá con otro.</p>
             ) : (
               <div className="grid grid-cols-4 gap-2">
                 {slots.map((slot) => (
@@ -240,6 +308,7 @@ export default function Booking() {
             <form onSubmit={handleSubmit} className="space-y-3">
               <input
                 required
+                autoComplete="name"
                 placeholder="Nombre y apellido"
                 value={form.customerName}
                 onChange={(e) => setForm((f) => ({ ...f, customerName: e.target.value }))}
@@ -247,14 +316,17 @@ export default function Booking() {
               />
               <input
                 required
-                placeholder="Telefono"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="Teléfono (WhatsApp)"
                 value={form.customerPhone}
                 onChange={(e) => setForm((f) => ({ ...f, customerPhone: e.target.value }))}
                 className="field"
               />
               <input
                 type="email"
-                placeholder="Email (opcional, para la confirmacion)"
+                placeholder="Email (opcional, para la confirmación)"
                 value={form.customerEmail}
                 onChange={(e) => setForm((f) => ({ ...f, customerEmail: e.target.value }))}
                 className="field"

@@ -50,7 +50,7 @@ function ServiceForm({ service, onClose, onSaved }) {
         />
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-fg-muted uppercase tracking-wider">Descripcion</label>
+        <label className="text-xs font-medium text-fg-muted uppercase tracking-wider">Descripción</label>
         <textarea
           value={form.description}
           onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
@@ -61,7 +61,7 @@ function ServiceForm({ service, onClose, onSaved }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-fg-muted uppercase tracking-wider">Duracion (min)</label>
+          <label className="text-xs font-medium text-fg-muted uppercase tracking-wider">Duración (min)</label>
           <input
             type="number" min={5} max={480} required
             value={form.durationMinutes}
@@ -87,7 +87,7 @@ function ServiceForm({ service, onClose, onSaved }) {
             onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))}
             className="rounded border-border"
           />
-          Visible en la pagina de reserva
+          Visible en la página de reserva
         </label>
       )}
       {error && (
@@ -121,7 +121,7 @@ export default function Services() {
 
   const handleDelete = async (e, id) => {
     e.stopPropagation()
-    if (!confirm('Borrar este servicio? No se puede deshacer.')) return
+    if (!confirm('¿Borrar este servicio? No se puede deshacer.')) return
     await servicesApi.deleteService(id)
     setServices((prev) => prev.filter((s) => s._id !== id))
   }

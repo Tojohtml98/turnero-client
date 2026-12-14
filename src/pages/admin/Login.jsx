@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, AlertCircle } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import DemoBanner from '../../components/DemoBanner'
+import { BUSINESS, DEMO, DEMO_LOGIN } from '../../config'
 
 export default function Login() {
-  const [form, setForm] = useState({ email: '', password: '' })
+  const [form, setForm] = useState(DEMO ? { ...DEMO_LOGIN } : { email: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
@@ -18,20 +20,22 @@ export default function Login() {
       await login(form)
       navigate('/admin')
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'Credenciales invalidas')
+      setError(err.response?.data?.error?.message || 'Credenciales inválidas')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-bg flex flex-col px-6">
+    <div className="min-h-screen bg-bg flex flex-col">
+      <DemoBanner />
+      <div className="flex-1 flex flex-col px-6">
       <header className="pt-8">
         <Link to="/" className="inline-flex items-center gap-2.5 group">
           <div className="flex items-center justify-center w-7 h-7 rounded-md bg-accent">
             <div className="w-3 h-3 rounded-[3px] bg-bg" />
           </div>
-          <span className="font-semibold tracking-tight text-fg text-[15px]">turnero</span>
+          <span className="font-semibold tracking-tight text-fg text-[15px]">{BUSINESS.name}</span>
         </Link>
       </header>
 
@@ -42,7 +46,7 @@ export default function Login() {
               Panel del negocio
             </h1>
             <p className="text-sm text-fg-muted mt-1.5">
-              Ingresa para administrar tus turnos.
+              {DEMO ? 'Demo: los datos ya están cargados. Tocá Ingresar.' : 'Ingresá para administrar tus turnos.'}
             </p>
           </div>
 
@@ -64,7 +68,7 @@ export default function Login() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="password" className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-                Contrasena
+                Contraseña
               </label>
               <input
                 id="password"
@@ -99,11 +103,12 @@ export default function Login() {
 
           <p className="text-sm text-fg-muted mt-8">
             <Link to="/" className="text-fg font-medium underline underline-offset-4 decoration-border-strong hover:decoration-accent transition-colors">
-              Volver a la pagina de reserva
+              Volver a la página de reserva
             </Link>
           </p>
         </div>
       </main>
+      </div>
     </div>
   )
 }

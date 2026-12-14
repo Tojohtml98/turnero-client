@@ -1,8 +1,14 @@
 import axios from 'axios'
+import { DEMO } from '../config'
+import { createDemoBackend, createDemoAdapter } from '../demo/adapter'
 
 const BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
 const api = axios.create({ baseURL: BASE_URL })
+
+// Modo demo: misma API, pero respondida en el navegador (sin backend que despertar).
+export const demoBackend = DEMO ? createDemoBackend({ storage: window.localStorage }) : null
+if (DEMO) api.defaults.adapter = createDemoAdapter(demoBackend)
 
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('accessToken')

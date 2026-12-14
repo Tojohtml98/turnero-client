@@ -147,7 +147,7 @@ export default function Appointments() {
                 <p className="text-sm font-mono text-fg">
                   {new Date(a.startAt).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}
                   {' · '}
-                  {new Date(a.startAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
+                  {new Date(a.startAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
                 </p>
               </div>
               <div className="flex-1 min-w-[160px]">
